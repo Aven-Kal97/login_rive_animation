@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../services/auth_session.dart';
+
 import 'package:flutter/material.dart';
 
 import 'products_screen.dart';
@@ -104,6 +108,53 @@ class _LoginScreenState extends State<LoginScreen> {
       });
 
       _showLoginError();
+    }
+  }
+
+  Future<void> _onGoogleLogin() async {
+    if (_isLoading) return;
+
+    FocusScope.of(context).unfocus();
+    _typingDebounce?.cancel();
+    _isChecking?.change(false);
+    _isHandsUp?.change(false);
+    _numLook?.value = 50.0;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await AuthSession.signInWithGoogle();
+
+      if (!mounted) return;
+
+      _trigSuccess?.fire();
+
+      await Future.delayed(const Duration(seconds: 2));
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const ProductsScreen()),
+      );
+    } on GoogleSignInException catch (error) {
+      if (!mounted) return;
+
+      if (error.code != GoogleSignInExceptionCode.canceled) {
+        _showLoginError();
+      }
+    } catch (_) {
+      if (!mounted) return;
+
+      _showLoginError();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -276,9 +327,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                     child: const Text(
                       'Forgot password?',
-                      style: TextStyle(
-                        decoration: TextDecoration.underline,
-                      ),
+                      style: TextStyle(decoration: TextDecoration.underline),
                     ),
                   ),
                 ),
@@ -304,6 +353,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           'Login',
                           style: TextStyle(color: Colors.white),
                         ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: size.width,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _onGoogleLogin,
+                    icon: const Icon(Icons.account_circle_outlined),
+                    label: const Text('Continuar con Google'),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(

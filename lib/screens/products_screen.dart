@@ -1,9 +1,11 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import '../services/auth_session.dart';
+
 import 'package:flutter/material.dart';
 
 import '../services/product_api.dart';
 import 'login_screen.dart';
 import 'product_form_screen.dart';
+import 'settings_screen.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -60,7 +62,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   Future<void> _logout() async {
     try {
-      await FirebaseAuth.instance.signOut();
+      await AuthSession.signOut();
 
       if (!mounted) return;
 
@@ -501,6 +503,15 @@ class _ProductsScreenState extends State<ProductsScreen> {
             tooltip: 'Actualizar catálogo',
             onPressed: _refresh,
             icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
+            tooltip: 'Configuración',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+              );
+            },
+            icon: const Icon(Icons.settings_outlined),
           ),
           IconButton(
             tooltip: 'Cerrar sesión',
