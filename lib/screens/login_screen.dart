@@ -158,6 +158,56 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _onFacebookLogin() async {
+    if (_isLoading) return;
+
+    FocusScope.of(context).unfocus();
+    _typingDebounce?.cancel();
+    _isChecking?.change(false);
+    _isHandsUp?.change(false);
+    _numLook?.value = 50.0;
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final user = await AuthSession.signInWithFacebook();
+
+      if (!mounted || user == null) return;
+
+      _trigSuccess?.fire();
+
+      await Future.delayed(const Duration(seconds: 2));
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const ProductsScreen()),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      _trigFail?.fire();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo iniciar sesión con Facebook.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   Future<void> _openSignUp() async {
     final registered = await Navigator.push<bool>(
       context,
@@ -362,6 +412,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: _isLoading ? null : _onGoogleLogin,
                     icon: const Icon(Icons.account_circle_outlined),
                     label: const Text('Continuar con Google'),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: size.width,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _onFacebookLogin,
+                    icon: const Icon(Icons.facebook, color: Color(0xFF1877F2)),
+                    label: const Text('Continuar con Facebook'),
                   ),
                 ),
                 const SizedBox(height: 20),
